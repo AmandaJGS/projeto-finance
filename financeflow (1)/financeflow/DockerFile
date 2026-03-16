@@ -1,0 +1,29 @@
+# Usar imagem do Maven + JDK 17 para build
+FROM maven:3.9.4-eclipse-temurin-17 AS build
+
+# Diretório de trabalho dentro do container
+WORKDIR /app
+
+# Copiar pom.xml e baixar dependências
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+
+# Copiar código fonte
+COPY src ./src
+
+# Build do projeto
+RUN mvn package -DskipTests
+
+# Imagem final: apenas JDK 17 para rodar a aplicação
+FROM eclipse-temurin:17-jre-alpine
+
+WORKDIR /app
+
+# Copiar JAR buildado
+COPY --from=build /app/target/financeflow-0.0.1-SNAPSHOT.jar financeflow.jar
+
+# Expor porta do Spring Boot
+EXPOSE 8080
+
+# Comando para rodar a aplicação
+ENTRYPOINT ["java","-jar","financeflow.jar"]
